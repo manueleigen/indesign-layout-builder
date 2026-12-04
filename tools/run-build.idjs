@@ -1,0 +1,28 @@
+// InDesign Layout Builder, all steps at once: run from InDesign's Scripts panel (copy or alias this file into the
+// Scripts Panel folder) and choose the publication folder after `intake.py` and `prepare.py` have run.
+// Writes <name>.indd, the PDFs, previews/ and build/check.json (for check.py).
+// Not tested from the Scripts panel yet (the builder has been run through a bridge, see bridge-loader.js).
+const I = require('indesign');
+const lfs = require('uxp').storage.localFileSystem;
+
+const folder = await lfs.getFolder();
+if (!folder) return;
+const base = folder.nativePath.replace(/\/?$/, '/');
+const buildDir = await folder.getEntry('build');
+const read = async (name) => (await (await buildDir.getEntry(name)).read());
+const src = await read('builder.txt');
+const job = JSON.parse(await read('job.txt'));
+
+const AF = Object.getPrototypeOf(async function () {}).constructor;
+const run = new AF('app', 'require', 'job', 'opts', src);
+const step = (name, extra) => run(app, require, job, Object.assign({ base: base, step: name }, extra || {}));
+
+const s = await step('start');
+let b;
+do { b = await step('build', { doc: s.doc, budget: 1e9 }); } while (!b.done && !b.error);
+if (b.error) throw new Error('build stopped at page entry ' + b.i + ': ' + b.error);
+await step('finish', { doc: s.doc });
+const c = await step('check', { doc: job.name + '.indd' });
+const f = await buildDir.createFile('check.json', { overwrite: true });
+await f.write(JSON.stringify(c));
+await step('export', { doc: job.name + '.indd' });

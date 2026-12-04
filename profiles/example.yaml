@@ -1,0 +1,165 @@
+# Layout profile: what the InDesign Layout Builder needs to know about one InDesign template.
+#
+# The design itself stays in the template (paragraph, character, object and table styles, swatches, masters,
+# sample pages). The profile only names those things and gives the few geometry values the builder cannot
+# read from the document. A publication points to its profile in publication.yaml (`profile: …`) and may
+# change single values with `profile_overrides:`. Keys left out here take the defaults of
+# tools/layout_profile.py (the values shown below are those defaults unless marked "example").
+#
+# Units: mm for positions on the page, lines of the baseline grid for vertical spacing, pt for type sizes.
+# Lines are counted from the top edge of the page: line n is n × baseline mm below it.
+
+template: templates/report.indt          # example: the InDesign template, relative to this file
+style_group: ''                          # group that holds the paragraph and character styles ('' = top level)
+
+fonts:                                   # font files of the main typeface (never commit licensed fonts)
+  dir: fonts                             # folder, relative to this file
+  regular: Inter-Regular.ttf             # example: measures timeline text, checks for missing characters
+  bold: Inter-Bold.ttf                   # example
+  default: Inter Regular                 # example: set as [Basic Paragraph] font (avoids missing-font alerts)
+
+grid:                                    # required
+  baseline: 4.5                          # example: mm per line of the baseline grid (A4: 297 / 66)
+  columns: [[15, 99], [111, 195]]        # example: x from/to of the two text columns
+  wide: [15, 195]                        # example: x from/to of full-width text
+  foot: 60                               # example: last baseline of running text (sections may override)
+
+masters:
+  start: {A-Title: 12, B-Text: 8}        # example: first baseline per master
+  default_start: 8                       # for masters not listed in `start`
+  default_head: A-Title                  # example: master of a section with a head area (default: default_next)
+  default_next: B-Text                   # example, required: master of every following page
+
+spacing:                                 # in lines of the baseline grid
+  default_gap: 2                         # from the last baseline of one item to the first of the next
+  gap:                                   # before items whose first paragraph has this style
+    callout-l: 4
+    callout-s: 3
+    eyebrow: 3
+    heading-m: 3
+    heading-s: 3
+    heading-xs: 3
+    table: 2                             # before a table (key: table)
+    timeline: 2                          # before a timeline (key: timeline)
+  ascent:                                # how many lines a style rises above its first baseline (default 1)
+    heading-m: 2
+    callout-l: 2
+    heading-l: 3
+  area_pad: 2                            # between an area's edge and the text inside
+  after_head: 3                          # from the bottom of a head area to the first baseline
+  after_area: 3                          # from the end of an area to the next first baseline
+  keep_lines: 8                          # an item with `keep: true` moves on unless this many lines follow it
+
+styles:                                  # block type or role -> paragraph style of the template
+  p: body                                # paragraph
+  p-bold: heading-xs                     # a paragraph set bold as a whole (a run-in heading)
+  h1: heading-m
+  h2: heading-s
+  h3: heading-xs
+  quote: callout-l                       # pull quote of the source (PDF intake)
+  abstract: body
+  li: list-bullet
+  li-number: list-number                 # numbered list item; its marker and a tab go before the text
+  li-number-text: list-number-text       # text paragraph after a numbered head (`numbered: …, pairs: true`)
+  callout: callout-s                     # default style of a cut (pull quote taken from a paragraph)
+  head: heading-l                        # text of a section's head area
+  label: label                           # language label beside a heading
+  note: note                             # note below a timeline, figure placeholder text
+  caption: heading-xs                    # table and figure captions
+  names: body                            # list of names in columns
+  names-heading: heading-s
+  abbreviation: abbreviation             # "AA<tab>Meaning"
+  abbreviation-letter: heading-xs        # letter heading in a list of abbreviations
+  table: table                           # default table style
+  table-head: table-head                 # cell paragraph styles when the template has no sample table
+  table-body: table-body
+  timeline-heading: heading-s-off-grid
+  timeline-time: timeline-time
+  timeline-entry: timeline-entry
+  lesson-number: lesson-number           # `lessons`: number, head and text of each row
+  lesson-head: heading-s-off-grid
+  lesson-body: body-off-grid
+
+hyphenating: [body, list-, abbreviation, note, table-body, table-head, timeline-entry]
+                                         # style name prefixes that hyphenate: only they get discretionary
+                                         # hyphens from fixes.json; compounds break at their hyphen only
+
+languages: {}                            # example: {de: {suffix: -de, styles: [body, heading-m, label]}}
+                                         # a section or item with `lang: de` uses body-de for body, and so on
+
+char_styles:
+  strong: strong                         # **text**
+  emphasis: emphasis                     # __text__
+  strong-emphasis: strong-emphasis       # both
+  number: strong                         # the number of `numbered` heads
+  link: link                             # text in this style becomes a hyperlink (e-mail or web address)
+
+callouts:                                # call-outs get the template's quotation icons (anchored objects
+  prefix: callout-                       # at both ends of a sample call-out, copied from the template)
+  large: callout-l                       # styles starting with this use the icons of the large call-out
+
+object_styles:
+  head: head-area                        # head area of a section (a text frame that grows with its lines)
+  label: label                           # label frames; the template's own label frames are the samples
+  timeline_mark: timeline-mark
+  timeline_leader: timeline-leader
+  divider: divider                       # line between `lessons` rows
+
+areas: {}                                # example: {tint: Tint}  area name in the plan -> swatch
+swatches:
+  axis: Paper                            # the timeline's line
+  none: None
+layers:
+  text: Layer 1                          # text and drawings
+  background: background                 # areas (behind everything)
+article: reading-order                   # article that sets the reading order of the accessible PDF
+running_title_variable: running-title    # text variable that gets meta.running-title
+
+labels:
+  right: null                            # right edge of a label (default: grid.wide[1])
+  raise: 1.27                            # lines the label's top stands above the heading's first baseline
+
+head:
+  top_line: 4                            # line of the top edge of a head area
+
+hyphenation:                             # set in every hyphenating style of the built document; check.py
+  min_word: 8                            # judges breaks by the same numbers
+  before: 3
+  after: 4
+
+components:
+  timeline:
+    size: 8                              # pt, timeline-time and timeline-entry
+    leading: 0.8                         # lines of the grid per line of text
+    heading_size: 15                     # pt, the heading (measured to keep blocks clear of it)
+    cap_height: null                     # em; null: read from the regular font file
+    mark_width: 1.2                      # mm
+    axis_height: 2.2
+    gap: 2.8                             # line to the nearest cap height (below) or baseline (above)
+    text_offset: 2.0                     # left edge of a mark to its text
+    gutter: 3.5                          # at least between a block and another mark on its side
+    head_lines: 1.5                      # lines between the heading's baseline and the highest block
+    separation: 1.0                      # text lines between stacked blocks
+    entry_gap: 0.4                       # lines between entries at the same time
+    widths: [30, 64, 2]                  # block widths tried: from, to, step (mm)
+    flip_widths: [30, 96, 6]             # the same for blocks left of their leader
+    up_penalty: 8                        # mm added for a stacked block above the line (prefers below)
+  lessons:                               # lines from the row line to each first baseline
+    first: 4
+    head: 2
+    body: 1.75
+    number: 3.2
+    next: 1.25                           # from the lower last baseline to the next row line
+    number_x: null                       # mm; null: [wide[0], wide[0] + 21]
+    head_x: null                         # null: [number_x[1], columns[1][0]]
+    body_x: null                         # null: [columns[1][0] + 7, columns[1][1]]
+
+export:
+  print_preset: '[PDF/X-4:2008]'         # PDF export preset of the print PDF
+
+auto:                                    # `auto:` flows (a first draft from a range of blocks)
+  area: null                             # area for boxes and the abstract (default: the first of `areas`)
+  wide_styles: [heading-m]               # headings in these styles leave the columns (full width)
+
+off_grid: null                           # regex of style names set off the baseline grid; null: read
+                                         # "Align to Baseline Grid" from each style

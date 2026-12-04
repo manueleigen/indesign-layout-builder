@@ -1,0 +1,5 @@
+PyYAML>=6
+fontTools>=4.40
+pyphen>=0.14
+pymupdf>=1.23      # PDF sources only
+pikepdf>=8         # fit_page.py only

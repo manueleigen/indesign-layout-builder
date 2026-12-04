@@ -1,0 +1,22 @@
+# working notes stay local
+/notes/
+
+# build output of publications
+build/
+previews/
+*.indd
+*.pdf
+*.idlk
+!templates/*.indd
+
+# fonts are licensed: never commit them
+fonts/
+*.ttf
+*.otf
+*.woff
+*.woff2
+
+__pycache__/
+*.pyc
+.DS_Store
+.venv/

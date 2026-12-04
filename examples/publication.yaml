@@ -1,0 +1,80 @@
+# Page plan of one publication: the only file with layout decisions for it.
+#
+#   python3 tools/intake.py  <this folder>     -> build/content.json, build/intake-report.md (block ids)
+#   python3 tools/prepare.py <this folder>     -> build/job.txt, build/builder.txt, build/prepare-report.md
+#   then builder.js in InDesign (README: Running it)
+#
+# Text references: =b039 is block b039 of the sources, word for word (ids in build/intake-report.md);
+# =b013.heading a field of a block; =meta:main.title a value the intake found. Anything else is layout
+# text and listed in build/prepare-report.md. Paths are relative to this folder.
+
+name: annual-report                      # output files: annual-report.indd, .pdf, _accessible.pdf
+profile: ../profiles/example.yaml        # the template's layout profile
+# template: ../templates/report-alt.indt # another template with the same profile
+# profile_overrides: {grid: {foot: 58}}  # single profile values for this publication only
+smart_quotes: true                       # straight quotes become typographic ones
+# quotes: „“‚‘                           # opening/closing double, opening/closing single (default “”‘’)
+replace: {"→": "–"}                      # characters the font lacks (intake-report.md lists them)
+
+sources:
+  main: {file: ../source/report.docx}                    # blocks b000, b001 …
+  de: {file: ../source/summary_de.docx, comments: true}  # blocks de000 …; comments: flag commented paragraphs
+  abbr: {file: ../source/abbreviations.docx, toc: false}
+  # pdf: {file: ../source/report.pdf, pdf: {sizes: {title: 22.0, h1: 12.5, body: [10.6]}, margins: [40, 790]}}
+
+meta:
+  running-title: Annual Report 2026      # into the template's running-title text variable
+  title: "Annual Report 2026"            # PDF metadata
+  author: Jane Doe
+
+language: en_US                          # dictionary for check.py
+breaks:                                  # check.py
+  names: [Berlin]                        # never break
+  patterns: {international: inter~national}
+  sources: {de: de_DE}                   # words of these sources use this dictionary
+  # italic: de_DE                        # words in italics use this dictionary
+
+pages:
+  - fixed: A-Cover                       # a sample page of the template (found by its master), refilled
+    fill:                                # frame key: its first paragraph's style, or "style:text"
+      title: [[title, "Annual Report\n2026"], [subtitle, =b001]]
+      "cover-label:Author": [[cover-label, Author], [cover-author, =b002]]
+    remove: ["cover-label:Date"]         # frames to delete
+    images: {portrait: ../images/portrait.jpg}   # graphic frames by object style
+
+  - section:                             # starts on a new page
+      head: =b010                        # head area (master: masters.default_head)
+      head_break: [Annual]               # forced line break after these words of the head
+      marker: =b010                      # section marker (chapter name in the footer)
+      styles: {h2: heading-s}            # block type -> paragraph style, for this section
+      flow:                              # top to bottom; the page breaks where it must
+        - cols: b011..b020               # running text in two columns, balanced, runs on over pages
+        - wide: [{cut: b015, start: "The main finding", end: "results.", style: callout-s, move: true}]
+        - area: tint                     # background area from here (profile: areas) …
+        - wide: [[heading-m, =b021]]
+        - cols: [b022, {ref: b023, style: callout-s, cb: true}]
+        - area: none                     # … to here
+        - table: {ref: b030, style: table}
+        - timeline: {heading: =b040, entries: b041..b047, note: =b048, link: {text: Appendix A, to: b090}}
+
+  - section:
+      master: B-Text
+      flow:
+        - label: Deutsch                 # label beside the next heading
+          lang: de
+        - wide: [[heading-m, =de000]]
+          lang: de
+        - cols: de001..de010
+          lang: de
+
+  - section:
+      master: B-Text
+      flow:
+        - lessons: b050..b054            # numbered rows: "**Head.** text"
+        - cols: [{numbered: b060..b069, pairs: true}]
+        - cols: [{abbreviations: abbr001..abbr030}]
+        - names: b080                    # names in three columns
+        - figure: b085                   # placeholder with caption and source lines
+        - auto: b100..b160               # first draft of a whole range
+
+  - fixed: A-Back
